@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>CallTrack Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2234;
+    --border: #1e293b;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --green: #10b981;
+    --red: #ef4444;
+    --orange: #f59e0b;
+    --purple: #8b5cf6;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --card: #141c2e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background mesh */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(59,130,246,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 80% 90%, rgba(6,182,212,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; min-height: 100vh; }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; padding: 0 0 80px; animation: fadeUp 0.3s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== TOP HEADER ===== */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10, 15, 30, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ===== UPLOAD SCREEN ===== */
+  #screen-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 40px 24px;
+    gap: 28px;
+  }
+
+  .logo-block {
+    text-align: center;
+  }
+
+  .logo-icon {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    margin: 0 auto 16px;
+    box-shadow: 0 8px 32px rgba(59,130,246,0.3);
+  }
+
+  .logo-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+  .upload-zone {
+    width: 100%;
+    background: var(--card);
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(59,130,246,0.04), rgba(6,182,212,0.04));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .upload-zone:hover::before, .upload-zone.dragover::before { opacity: 1; }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    transform: scale(1.01);
+  }
+
+  .upload-icon { font-size: 48px; margin-bottom: 12px; }
+  .upload-text { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .upload-hint { font-size: 13px; color: var(--muted); }
+
+  #file-input { display: none; }
+
+  .sample-btn {
+    color: var(--accent);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-family: inherit;
+  }
+
+  .info-cards {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .info-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 13px;
+  }
+
+  .info-card-icon { font-size: 22px; margin-bottom: 8px; }
+  .info-card-title { font-weight: 600; margin-bottom: 4px; }
+  .info-card-desc { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+  /* ===== CONTACTS LIST ===== */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 16px 16px 0;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label { font-size: 10px; color: var(--muted); font-weight: 500; }
+
+  .stat-card.total .stat-num { color: var(--accent); }
+  .stat-card.done .stat-num { color: var(--green); }
+  .stat-card.pending .stat-num { color: var(--orange); }
+  .stat-card.callback .stat-num { color: var(--purple); }
+
+  .progress-bar-wrap {
+    padding: 12px 16px 0;
+  }
+
+  .progress-bar-bg {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.5s ease;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .search-filter {
+    padding: 12px 16px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .search-box {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+
+  .search-box::placeholder { color: var(--muted); }
+  .search-box:focus { border-color: var(--accent); }
+
+  .filter-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .filter-btn.active {
+    background: rgba(59,130,246,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .contacts-list { padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+
+  .contact-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .contact-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--status-color, var(--border));
+    border-radius: 3px 0 0 3px;
+  }
+
+  .contact-card:active { transform: scale(0.98); }
+
+  .contact-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .contact-info { flex: 1; min-width: 0; }
+  .contact-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .contact-company { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .contact-phone { font-size: 12px; color: var(--accent2); margin-top: 2px; }
+
+  .contact-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .status-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+
+  .status-badge.pending { background: rgba(100,116,139,0.2); color: var(--muted); }
+  .status-badge.interested { background: rgba(16,185,129,0.15); color: var(--green); }
+  .status-badge.not-interested { background: rgba(239,68,68,0.15); color: var(--red); }
+  .status-badge.callback { background: rgba(139,92,246,0.15); color: var(--purple); }
+  .status-badge.not-answered { background: rgba(245,158,11,0.15); color: var(--orange); }
+
+  .call-quick-btn {
+    width: 36px;
+    height: 36px;
+    background: rgba(16,185,129,0.15);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .call-quick-btn:active { background: rgba(16,185,129,0.3); transform: scale(0.9); }
+
+  /* ===== DETAIL SCREEN ===== */
+  .detail-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px;
+    position: relative;
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-bottom: 16px;
+    border: none;
+    background: none;
+    font-family: inherit;
+    padding: 0;
+  }
+
+  .detail-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 28px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(59,130,246,0.25);
+  }
+
+  .detail-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 22px; }
+  .detail-company { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .detail-phone { color: var(--accent2); font-size: 15px; margin-top: 6px; font-weight: 500; }
+
+  .detail-body { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+
+  .call-now-btn {
+    background: linear-gradient(135deg, var(--green), #059669);
+    border: none;
+    border-radius: 16px;
+    padding: 18px;
+    color: white;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.2s;
+    box-shadow: 0 8px 24px rgba(16,185,129,0.3);
+    width: 100%;
+  }
+
+  .call-now-btn:active { transform: scale(0.97); box-shadow: 0 4px 12px rgba(16,185,129,0.2); }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .status-option {
+    padding: 14px 12px;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .status-option:active { transform: scale(0.97); }
+
+  .status-option.selected-interested { background: rgba(16,185,129,0.15); border-color: var(--green); color: var(--green); }
+  .status-option.selected-not-interested { background: rgba(239,68,68,0.15); border-color: var(--red); color: var(--red); }
+  .status-option.selected-callback { background: rgba(139,92,246,0.15); border-color: var(--purple); color: var(--purple); }
+  .status-option.selected-not-answered { background: rgba(245,158,11,0.15); border-color: var(--orange); color: var(--orange); }
+
+  .notes-area {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    width: 100%;
+    min-height: 100px;
+    resize: none;
+    outline: none;
+    line-height: 1.5;
+  }
+
+  .notes-area:focus { border-color: var(--accent); }
+  .notes-area::placeholder { color: var(--muted); }
+
+  .save-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 14px;
+    padding: 16px;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+    box-shadow: 0 8px 24px rgba(59,130,246,0.25);
+  }
+
+  .save-btn:active { transform: scale(0.98); }
+
+  .extra-fields {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .extra-field-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+
+  .extra-field-key { color: var(--muted); }
+  .extra-field-val { font-weight: 500; max-width: 60%; text-align: right; }
+
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: rgba(10,15,30,0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 200;
+  }
+
+  .nav-item {
+    flex: 1;
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    transition: color 0.2s;
+    border: none;
+    background: none;
+    font-family: inherit;
+  }
+
+  .nav-item.active { color: var(--accent); }
+  .nav-icon { font-size: 22px; }
+
+  /* ===== EXPORT SCREEN ===== */
+  #screen-export { padding: 0 16px 80px; }
+
+  .export-header {
+    padding: 24px 0 16px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+  }
+
+  .export-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+
+  .export-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .export-desc { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.4; }
+
+  .export-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    padding: 14px 20px;
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+  }
+
+  .export-btn:active { transform: scale(0.97); }
+
+  .export-btn.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    margin-top: 8px;
+  }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 999;
+    white-space: nowrap;
+    animation: toastIn 0.3s ease;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(16px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* ===== EMPTY STATE ===== */
+  .empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--muted);
+  }
+
+  .empty-state-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state-text { font-size: 15px; }
+
+  /* call pulse animation */
+  @keyframes pulse-ring {
+    0% { transform: scale(0.8); opacity: 1; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  .calling-animation {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .calling-animation::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: rgba(16,185,129,0.3);
+    animation: pulse-ring 1s ease infinite;
+  }
+
+  /* Column mapper */
+  .mapper-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 500;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .mapper-sheet {
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    max-width: 480px;
+    border-top: 1px solid var(--border);
+    animation: slideUp 0.3s ease;
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .mapper-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    margin-bottom: 6px;
+  }
+
+  .mapper-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+  .mapper-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .mapper-field-name {
+    font-size: 13px;
+    font-weight: 600;
+    width: 90px;
+    flex-shrink: 0;
+  }
+
+  .mapper-select {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .mapper-select:focus { border-color: var(--accent); }
+
+  .mapper-confirm-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 14px;
+    padding: 16px;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== UPLOAD SCREEN ===== -->
+  <div id="screen-upload" class="screen active">
+    <div class="logo-block">
+      <div class="logo-icon">📞</div>
+      <div class="logo-title">CallTrack Pro</div>
+      <div class="logo-sub">Smart call management for sales teams</div>
+    </div>
+
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon">📂</div>
+      <div class="upload-text">Excel / CSV File Upload Cheyyi</div>
+      <div class="upload-hint">Tap cheyyi ledu file ni drag & drop cheyyi</div>
+      <div class="upload-hint" style="margin-top:8px; font-size:12px;">.xlsx, .xls, .csv support untundi</div>
+    </div>
+
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
+
+    <div style="text-align:center; padding: 0 10px;">
+      <button class="sample-btn" onclick="loadSampleData()">📋 Sample data tho try cheyyi</button>
+    </div>
+
+    <div class="info-cards">
+      <div class="info-card">
+        <div class="info-card-icon">📱</div>
+        <div class="info-card-title">Direct Call</div>
+        <div class="info-card-desc">Mee phone number tho one-tap call chestundi</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">📊</div>
+        <div class="info-card-title">Status Track</div>
+        <div class="info-card-desc">Interested, Callback, Not Answered track cheyyi</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">📝</div>
+        <div class="info-card-title">Notes</div>
+        <div class="info-card-desc">Prathi contact ki notes raayochu</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">💾</div>
+        <div class="info-card-title">Export</div>
+        <div class="info-card-desc">Updated data Excel ga download cheyyi</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CONTACTS LIST SCREEN ===== -->
+  <div id="screen-contacts" class="screen">
+    <div class="header">
+      <div>
+        <div class="header-title">CallTrack Pro</div>
+        <div class="header-sub" id="header-filename">Contacts</div>
+      </div>
+      <button onclick="resetApp()" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#ef4444;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">↩ Reset</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card total">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-card done">
+        <div class="stat-num" id="stat-done">0</div>
+        <div class="stat-label">Called</div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-num" id="stat-pending">0</div>
+        <div class="stat-label">Pending</div>
+      </div>
+      <div class="stat-card callback">
+        <div class="stat-num" id="stat-callback">0</div>
+        <div class="stat-label">Callback</div>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div class="progress-label">
+        <span id="progress-text">0% complete</span>
+        <span id="progress-fraction">0 / 0</span>
+      </div>
+    </div>
+
+    <div class="search-filter">
+      <input type="text" class="search-box" placeholder="🔍 Search contacts..." oninput="filterContacts(this.value)" id="search-input">
+      <button class="filter-btn" id="filter-btn" onclick="toggleFilter()">All</button>
+    </div>
+
+    <div class="contacts-list" id="contacts-list"></div>
+  </div>
+
+  <!-- ===== DETAIL SCREEN ===== -->
+  <div id="screen-detail" class="screen">
+    <div class="detail-header">
+      <button class="back-btn" onclick="showScreen('contacts')">← Back</button>
+      <div class="detail-avatar" id="detail-avatar"></div>
+      <div class="detail-name" id="detail-name"></div>
+      <div class="detail-company" id="detail-company"></div>
+      <div class="detail-phone" id="detail-phone"></div>
+    </div>
+
+    <div class="detail-body">
+      <button class="call-now-btn" onclick="makeCall()">
+        <span>📞</span>
+        <span>Call Now Cheyyi</span>
+      </button>
+
+      <div id="extra-fields-section"></div>
+
+      <div>
+        <div class="section-label">Call Status Update</div>
+        <div class="status-grid">
+          <div class="status-option" id="opt-interested" onclick="selectStatus('interested')">
+            <span>✅</span> Interested
+          </div>
+          <div class="status-option" id="opt-not-interested" onclick="selectStatus('not-interested')">
+            <span>❌</span> Not Interested
+          </div>
+          <div class="status-option" id="opt-callback" onclick="selectStatus('callback')">
+            <span>🔄</span> Callback Kavali
+          </div>
+          <div class="status-option" id="opt-not-answered" onclick="selectStatus('not-answered')">
+            <span>📵</span> Not Answered
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Notes</div>
+        <textarea class="notes-area" id="notes-input" placeholder="Ikkade notes raayandi... (conversation details, next steps, etc.)"></textarea>
+      </div>
+
+      <button class="save-btn" onclick="saveContact()">💾 Save & Back</button>
+    </div>
+  </div>
+
+  <!-- ===== EXPORT SCREEN ===== -->
+  <div id="screen-export" class="screen">
+    <div class="export-header">📤 Export & Report</div>
+
+    <div class="export-card">
+      <div class="export-title">📊 Excel Export (Updated Data)</div>
+      <div class="export-desc">Anni contacts tho patu status, notes anni include avutundi. Original columns preserve avutayi plus kotta status column add avutundi.</div>
+      <button class="export-btn" onclick="exportToExcel()">⬇️ Excel Download Cheyyi (.xlsx)</button>
+    </div>
+
+    <div class="export-card">
+      <div class="export-title">📋 CSV Export</div>
+      <div class="export-desc">Simple CSV format lo download cheyyi. Any spreadsheet app lo open avutundi.</div>
+      <button class="export-btn secondary" onclick="exportToCSV()">⬇️ CSV Download Cheyyi</button>
+    </div>
+
+    <div class="export-card" id="summary-card">
+      <div class="export-title">📈 Call Summary</div>
+      <div id="summary-content" style="font-size:13px;line-height:2;"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav (visible on contacts/export screens) -->
+  <nav class="bottom-nav" id="bottom-nav" style="display:none;">
+    <button class="nav-item active" id="nav-contacts" onclick="showScreen('contacts')">
+      <span class="nav-icon">👥</span>
+      <span>Contacts</span>
+    </button>
+    <button class="nav-item" id="nav-export" onclick="showScreen('export')">
+      <span class="nav-icon">📤</span>
+      <span>Export</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Column Mapper Modal -->
+<div id="mapper-overlay" class="mapper-overlay" style="display:none;">
+  <div class="mapper-sheet">
+    <div class="mapper-title">📋 Column Mapping</div>
+    <div class="mapper-sub">Mee Excel lo etha column eanta ki match avutundo select cheyyi</div>
+
+    <div class="mapper-row">
+      <div class="mapper-field-name">📛 Name</div>
+      <select class="mapper-select" id="map-name"></select>
+    </div>
+    <div class="mapper-row">
+      <div class="mapper-field-name">📞 Phone</div>
+      <select class="mapper-select" id="map-phone"></select>
+    </div>
+    <div class="mapper-row">
+      <div class="mapper-field-name">🏢 Company</div>
+      <select class="mapper-select" id="map-company">
+        <option value="">-- Skip --</option>
+      </select>
+    </div>
+
+    <button class="mapper-confirm-btn" onclick="confirmMapping()">✅ Contacts Load Cheyyi</button>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let contacts = [];
+let currentIndex = -1;
+let currentStatus = '';
+let filterMode = 'all';
+let searchQuery = '';
+let columnMap = { name: '', phone: '', company: '' };
+let rawData = [];
+let rawHeaders = [];
+
+// ===== NAVIGATION =====
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+
+  const nav = document.getElementById('bottom-nav');
+  if (name === 'contacts' || name === 'export') {
+    nav.style.display = 'flex';
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('nav-' + name)?.classList.add('active');
+  } else {
+    nav.style.display = 'none';
+  }
+
+  if (name === 'export') updateSummary();
+  if (name === 'contacts') renderContacts();
+  window.scrollTo(0, 0);
+}
+
+// ===== FILE UPLOAD =====
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  processFile(file);
+  document.getElementById('header-filename').textContent = file.name;
+}
+
+// Drag & drop
+const uz = document.getElementById('upload-zone');
+uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('dragover'); });
+uz.addEventListener('dragleave', () => uz.classList.remove('dragover'));
+uz.addEventListener('drop', e => {
+  e.preventDefault();
+  uz.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+});
+
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const wb = XLSX.read(data, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const json = XLSX.utils.sheet_to_json(ws, { header: 1 });
+
+    if (json.length < 2) { showToast('File empty unnadi!'); return; }
+
+    rawHeaders = json[0].map(h => String(h || ''));
+    rawData = json.slice(1).filter(row => row.some(c => c !== undefined && c !== ''));
+
+    showColumnMapper(rawHeaders);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showColumnMapper(headers) {
+  const selects = ['map-name', 'map-phone', 'map-company'];
+  const optionalLabel = { 'map-company': '-- Skip --' };
+
+  selects.forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '';
+    if (optionalLabel[id]) {
+      const opt = document.createElement('option');
+      opt.value = ''; opt.textContent = optionalLabel[id];
+      sel.appendChild(opt);
+    }
+    headers.forEach((h, i) => {
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = h || `Column ${i+1}`;
+      sel.appendChild(opt);
+    });
+  });
+
+  // Auto-detect columns
+  headers.forEach((h, i) => {
+    const lower = h.toLowerCase();
+    if (/(name|naam|పేరు|మేరు)/i.test(lower)) document.getElementById('map-name').value = i;
+    if (/(phone|mobile|cell|నంబర్|number|ph|mob)/i.test(lower)) document.getElementById('map-phone').value = i;
+    if (/(company|firm|org|business|కంపెనీ)/i.test(lower)) document.getElementById('map-company').value = i;
+  });
+
+  document.getElementById('mapper-overlay').style.display = 'flex';
+}
+
+function confirmMapping() {
+  const nameIdx = parseInt(document.getElementById('map-name').value);
+  const phoneIdx = parseInt(document.getElementById('map-phone').value);
+  const companyIdx = document.getElementById('map-company').value;
+
+  if (isNaN(nameIdx) || isNaN(phoneIdx)) {
+    showToast('Name & Phone columns select cheyyi!');
+    return;
+  }
+
+  columnMap = {
+    name: nameIdx,
+    phone: phoneIdx,
+    company: companyIdx !== '' ? parseInt(companyIdx) : null
+  };
+
+  contacts = rawData.map((row, i) => {
+    const extraFields = {};
+    rawHeaders.forEach((h, idx) => {
+      if (idx !== columnMap.name && idx !== columnMap.phone && idx !== columnMap.company) {
+        if (h && row[idx] !== undefined && row[idx] !== '') {
+          extraFields[h] = String(row[idx]);
+        }
+      }
+    });
+
+    return {
+      id: i,
+      name: String(row[columnMap.name] || '').trim() || 'Unknown',
+      phone: String(row[columnMap.phone] || '').trim(),
+      company: columnMap.company !== null ? String(row[columnMap.company] || '').trim() : '',
+      status: 'pending',
+      notes: '',
+      calledAt: null,
+      extraFields,
+      rawRow: row
+    };
+  }).filter(c => c.phone);
+
+  document.getElementById('mapper-overlay').style.display = 'none';
+  showToast(`✅ ${contacts.length} contacts loaded!`);
+  updateStats();
+  renderContacts();
+  showScreen('contacts');
+}
+
+// ===== SAMPLE DATA =====
+function loadSampleData() {
+  contacts = [
+    { id:0, name:'Ravi Kumar', phone:'9876543210', company:'TechSoft Solutions', status:'pending', notes:'', calledAt:null, extraFields:{ 'Email':'ravi@techsoft.com', 'City':'Hyderabad' }, rawRow:[] },
+    { id:1, name:'Priya Sharma', phone:'9123456789', company:'GreenLeaf Pvt Ltd', status:'pending', notes:'', calledAt:null, extraFields:{ 'Email':'priya@greenleaf.in', 'City':'Bangalore' }, rawRow:[] },
+    { id:2, name:'Suresh Reddy', phone:'9988776655', company:'Reddy Enterprises', status:'pending', notes:'', calledAt:null, extraFields:{ 'Email':'suresh@reddy.com', 'City':'Vijayawada' }, rawRow:[] },
+    { id:3, name:'Anitha Naidu', phone:'9765432100', company:'NaidaCo Manufacturing', status:'pending', notes:'', calledAt:null, extraFields:{ 'Email':'anitha@naidaco.com', 'City':'Visakhapatnam' }, rawRow:[] },
+    { id:4, name:'Kiran Babu', phone:'9845671230', company:'Babu Traders', status:'pending', notes:'', calledAt:null, extraFields:{ 'Email':'kiran@babutraders.net', 'City':'Chennai' }, rawRow:[] },
+  ];
+  document.getElementById('header-filename').textContent = 'Sample Data';
+  updateStats();
+  renderContacts();
+  showScreen('contacts');
+  showToast('Sample contacts loaded!');
+}
+
+// ===== CONTACTS RENDER =====
+function renderContacts() {
+  const list = document.getElementById('contacts-list');
+  let filtered = contacts;
+
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      c.phone.includes(q) ||
+      c.company.toLowerCase().includes(q)
+    );
+  }
+
+  if (filterMode !== 'all') {
+    filtered = filtered.filter(c => c.status === filterMode);
+  }
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-text">Contacts ledhu</div></div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  filtered.forEach(c => {
+    const colors = { pending:'#64748b', interested:'#10b981', 'not-interested':'#ef4444', callback:'#8b5cf6', 'not-answered':'#f59e0b' };
+    const color = colors[c.status] || '#64748b';
+    const badgeClass = { pending:'pending', interested:'interested', 'not-interested':'not-interested', callback:'callback', 'not-answered':'not-answered' }[c.status] || 'pending';
+    const badgeLabel = { pending:'⏳ Pending', interested:'✅ Interested', 'not-interested':'❌ Not Interested', callback:'🔄 Callback', 'not-answered':'📵 Not Answered' }[c.status] || 'Pending';
+
+    const card = document.createElement('div');
+    card.className = 'contact-card';
+    card.style.setProperty('--status-color', color);
+    card.innerHTML = `
+      <div class="contact-avatar">${c.name[0].toUpperCase()}</div>
+      <div class="contact-info">
+        <div class="contact-name">${c.name}</div>
+        <div class="contact-company">${c.company || 'No Company'}</div>
+        <div class="contact-phone">${c.phone}</div>
+      </div>
+      <div class="contact-status">
+        <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+        <div class="call-quick-btn" onclick="event.stopPropagation(); quickCall('${c.phone}', ${c.id})">📞</div>
+      </div>
+    `;
+    card.addEventListener('click', () => openDetail(c.id));
+    list.appendChild(card);
+  });
+}
+
+function filterContacts(val) {
+  searchQuery = val;
+  renderContacts();
+}
+
+let filterOptions = ['all', 'pending', 'interested', 'not-interested', 'callback', 'not-answered'];
+let filterIdx = 0;
+
+function toggleFilter() {
+  filterIdx = (filterIdx + 1) % filterOptions.length;
+  filterMode = filterOptions[filterIdx];
+  const labels = { all:'All', pending:'Pending', interested:'Interested', 'not-interested':'Not Interested', callback:'Callback', 'not-answered':'Not Answered' };
+  const btn = document.getElementById('filter-btn');
+  btn.textContent = labels[filterMode];
+  btn.className = 'filter-btn' + (filterMode !== 'all' ? ' active' : '');
+  renderContacts();
+}
+
+// ===== DETAIL SCREEN =====
+function openDetail(id) {
+  currentIndex = id;
+  const c = contacts[id];
+  currentStatus = c.status;
+
+  document.getElementById('detail-avatar').textContent = c.name[0].toUpperCase();
+  document.getElementById('detail-name').textContent = c.name;
+  document.getElementById('detail-company').textContent = c.company || '';
+  document.getElementById('detail-phone').textContent = c.phone;
+  document.getElementById('notes-input').value = c.notes || '';
+
+  // Extra fields
+  const extras = Object.entries(c.extraFields || {});
+  const extraSec = document.getElementById('extra-fields-section');
+  if (extras.length > 0) {
+    extraSec.innerHTML = `
+      <div>
+        <div class="section-label">Contact Details</div>
+        <div class="extra-fields">
+          ${extras.map(([k,v]) => `<div class="extra-field-row"><span class="extra-field-key">${k}</span><span class="extra-field-val">${v}</span></div>`).join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    extraSec.innerHTML = '';
+  }
+
+  updateStatusUI(c.status);
+  showScreen('detail');
+}
+
+function updateStatusUI(status) {
+  ['interested', 'not-interested', 'callback', 'not-answered'].forEach(s => {
+    const el = document.getElementById('opt-' + s);
+    el.className = 'status-option';
+    if (status === s) el.classList.add('selected-' + s);
+  });
+}
+
+function selectStatus(status) {
+  currentStatus = status;
+  updateStatusUI(status);
+}
+
+function makeCall() {
+  const c = contacts[currentIndex];
+  if (!c.phone) { showToast('Phone number ledhu!'); return; }
+  window.location.href = `tel:${c.phone.replace(/\s/g, '')}`;
+  if (c.status === 'pending') {
+    c.calledAt = new Date().toISOString();
+  }
+}
+
+function quickCall(phone, id) {
+  if (!phone) { showToast('Phone number ledhu!'); return; }
+  window.location.href = `tel:${phone.replace(/\s/g, '')}`;
+  if (contacts[id].status === 'pending') {
+    contacts[id].calledAt = new Date().toISOString();
+  }
+}
+
+function saveContact() {
+  const c = contacts[currentIndex];
+  c.status = currentStatus;
+  c.notes = document.getElementById('notes-input').value;
+  if (!c.calledAt && currentStatus !== 'pending') {
+    c.calledAt = new Date().toISOString();
+  }
+  updateStats();
+  showToast('✅ Saved!');
+  showScreen('contacts');
+}
+
+// ===== STATS =====
+function updateStats() {
+  const total = contacts.length;
+  const done = contacts.filter(c => c.status !== 'pending').length;
+  const pending = contacts.filter(c => c.status === 'pending').length;
+  const callback = contacts.filter(c => c.status === 'callback').length;
+
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-pending').textContent = pending;
+  document.getElementById('stat-callback').textContent = callback;
+
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = pct + '% complete';
+  document.getElementById('progress-fraction').textContent = `${done} / ${total}`;
+}
+
+// ===== EXPORT =====
+function updateSummary() {
+  const total = contacts.length;
+  const byStatus = { pending:0, interested:0, 'not-interested':0, callback:0, 'not-answered':0 };
+  contacts.forEach(c => { if (byStatus[c.status] !== undefined) byStatus[c.status]++; });
+
+  const done = total - byStatus.pending;
+  document.getElementById('summary-content').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div style="padding:10px;background:var(--surface2);border-radius:10px;"><div style="color:var(--muted);font-size:11px;">Total Contacts</div><div style="font-size:22px;font-weight:700;font-family:'Syne',sans-serif;color:var(--accent)">${total}</div></div>
+      <div style="padding:10px;background:var(--surface2);border-radius:10px;"><div style="color:var(--muted);font-size:11px;">Calls Done</div><div style="font-size:22px;font-weight:700;font-family:'Syne',sans-serif;color:var(--green)">${done}</div></div>
+      <div style="padding:10px;background:var(--surface2);border-radius:10px;"><div style="color:var(--muted);font-size:11px;">Interested</div><div style="font-size:22px;font-weight:700;font-family:'Syne',sans-serif;color:var(--green)">${byStatus.interested}</div></div>
+      <div style="padding:10px;background:var(--surface2);border-radius:10px;"><div style="color:var(--muted);font-size:11px;">Not Interested</div><div style="font-size:22px;font-weight:700;font-family:'Syne',sans-serif;color:var(--red)">${byStatus['not-interested']}</div></div>
+      <div style="padding:10px;background:var(--surface2);border-radius:10px;"><div style="color:var(--muted);font-size:11px;">Callback</div><div style="font-size:22px;font-weight:700;font-family:'Syne',sans-serif;color:var(--purple)">${byStatus.callback}</div></div>
+      <div style="padding:10px;background:var(--surface2);border-radius:10px;"><div style="color:var(--muted);font-size:11px;">Not Answered</div><div style="font-size:22px;font-weight:700;font-family:'Syne',sans-serif;color:var(--orange)">${byStatus['not-answered']}</div></div>
+    </div>
+  `;
+}
+
+function exportToExcel() {
+  if (contacts.length === 0) { showToast('Contacts ledhu!'); return; }
+
+  const statusLabel = { pending:'Pending', interested:'Interested', 'not-interested':'Not Interested', callback:'Callback Required', 'not-answered':'Not Answered' };
+
+  const rows = contacts.map(c => {
+    const row = {
+      'Name': c.name,
+      'Phone': c.phone,
+      'Company': c.company,
+      ...c.extraFields,
+      'Call Status': statusLabel[c.status] || c.status,
+      'Notes': c.notes,
+      'Called At': c.calledAt ? new Date(c.calledAt).toLocaleString('te-IN') : ''
+    };
+    return row;
+  });
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Call Tracker');
+
+  // Style header row
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let C = range.s.c; C <= range.e.c; C++) {
+    const addr = XLSX.utils.encode_cell({ r: 0, c: C });
+    if (ws[addr]) ws[addr].s = { font: { bold: true } };
+  }
+
+  XLSX.writeFile(wb, `CallTracker_${new Date().toLocaleDateString('en-IN').replace(/\//g,'-')}.xlsx`);
+  showToast('✅ Excel downloaded!');
+}
+
+function exportToCSV() {
+  if (contacts.length === 0) { showToast('Contacts ledhu!'); return; }
+
+  const statusLabel = { pending:'Pending', interested:'Interested', 'not-interested':'Not Interested', callback:'Callback Required', 'not-answered':'Not Answered' };
+
+  const headers = ['Name', 'Phone', 'Company', ...new Set(contacts.flatMap(c => Object.keys(c.extraFields))), 'Call Status', 'Notes', 'Called At'];
+  const rows = contacts.map(c => [
+    c.name, c.phone, c.company,
+    ...new Set(contacts.flatMap(cc => Object.keys(cc.extraFields))).size > 0
+      ? [...new Set(contacts.flatMap(cc => Object.keys(cc.extraFields)))].map(k => c.extraFields[k] || '')
+      : [],
+    statusLabel[c.status] || c.status,
+    (c.notes || '').replace(/,/g, ';'),
+    c.calledAt ? new Date(c.calledAt).toLocaleString('te-IN') : ''
+  ]);
+
+  const csvContent = [headers, ...rows].map(r => r.join(',')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `CallTracker_${new Date().toLocaleDateString('en-IN').replace(/\//g,'-')}.csv`;
+  a.click();
+  showToast('✅ CSV downloaded!');
+}
+
+// ===== RESET =====
+function resetApp() {
+  if (!confirm('Anni contacts reset avutayi. Sure na?')) return;
+  contacts = [];
+  rawData = [];
+  rawHeaders = [];
+  currentIndex = -1;
+  document.getElementById('file-input').value = '';
+  showScreen('upload');
+  document.getElementById('bottom-nav').style.display = 'none';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-upload').classList.add('active');
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const old = document.querySelector('.toast');
+  if (old) old.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transition='opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+// Init
+updateStats();
+</script>
+</body>
+</html>
